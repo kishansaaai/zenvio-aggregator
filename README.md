@@ -34,15 +34,29 @@ zenvio-aggregator/
 ## Setup & Run
 
 ```bash
+# Install dependencies
 npm install
-node index.js
+
+# Start the server (default: port 3000)
+npm start
 ```
 
 Server starts on **http://localhost:3000**
 
 ---
 
-## How to Test
+## Automated Tests
+
+This project includes a fully automated integration test suite that leverages Node.js's native test runner (no third-party testing framework dependencies required!). The tests automatically simulate both success and outage scenarios across the adapters and validation rules.
+
+To run the automated tests:
+```bash
+npm test
+```
+
+---
+
+## How to Test Manually
 
 ### Task 1 & 2 — Book via SwiftLogistics (success)
 
@@ -132,3 +146,23 @@ curl -X POST http://localhost:3000/api/deliveries/book \
 - **Adapter Pattern**: Each partner lives in its own file and is completely isolated. Adding a third partner (e.g., `ZoomShip`) means creating one new adapter file and adding one line to the `PARTNER_ADAPTERS` map in `routes/deliveries.js` — zero changes elsewhere.
 - **Error boundary at the route layer**: Partner errors are caught in the route, not the adapters. Adapters are kept pure (translate + call). The route owns the normalized error contract with the frontend.
 - **`SIMULATE_PRIME_OUTAGE` flag**: A single boolean in the adapter makes it trivial to toggle between the success and failure paths during review/testing without any code restructuring.
+
+---
+
+## How to Submit (GitHub Setup)
+
+Since this project has been fully initialized with Git, you can push it to your GitHub account to obtain the submission link:
+
+1. **Create a new empty repository** on GitHub (do not initialize with README, `.gitignore`, or license).
+2. **Link and push your local repository** to GitHub by running the following commands in your terminal:
+   ```bash
+   # Add your GitHub repository as remote
+   git remote add origin <YOUR_GITHUB_REPO_URL>
+   
+   # Rename default branch to main (if not already)
+   git branch -M main
+   
+   # Push your code to GitHub
+   git push -u origin main
+   ```
+
