@@ -1,18 +1,9 @@
-/**
- * POST /api/deliveries/book
- *
- * The single, universal booking endpoint exposed to the frontend.
- * It validates the incoming request, selects the right adapter based on
- * `partner_name`, and always returns a normalized response structure.
- */
-
 const express = require("express");
 const router = express.Router();
 
 const { bookWithSwiftLogistics } = require("../adapters/swiftLogisticsAdapter");
 const { bookWithPrimeDeliver } = require("../adapters/primeDeliverAdapter");
 
-// Map of supported partner names → their adapter functions
 const PARTNER_ADAPTERS = {
   SwiftLogistics: bookWithSwiftLogistics,
   PrimeDeliver: bookWithPrimeDeliver,
@@ -21,7 +12,6 @@ const PARTNER_ADAPTERS = {
 router.post("/book", async (req, res) => {
   const { partner_name, package_weight_kg, destination_city } = req.body;
 
-  // ── Input Validation ──────────────────────────────────────────────────────
   if (!partner_name || !package_weight_kg || !destination_city) {
     return res.status(400).json({
       status: "FAILED",
@@ -44,13 +34,11 @@ router.post("/book", async (req, res) => {
     });
   }
 
-  // ── Dispatch to the correct adapter ──────────────────────────────────────
   try {
     console.log(`\n[Router] Booking delivery via ${partner_name}...`);
 
     const result = await adapterFn({ package_weight_kg, destination_city });
 
-    // ── Normalized SUCCESS response ───────────────────────────────────────
     return res.status(200).json({
       status: "SUCCESS",
       internal_tracking_id: result.internal_tracking_id,
@@ -58,7 +46,6 @@ router.post("/book", async (req, res) => {
     });
 
   } catch (err) {
-    // ── Catch partner-level failures (Task 3) ────────────────────────────
     console.error(`[Router] Partner "${partner_name}" failed:`, err.message);
 
     return res.status(400).json({

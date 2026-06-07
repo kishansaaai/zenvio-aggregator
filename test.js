@@ -1,35 +1,24 @@
-/**
- * Zenvio Aggregator — Automated Integration Tests
- *
- * Runs the Express server in a child process and runs assertions
- * against the live endpoints using Node's native test runner.
- */
-
 const test = require("node:test");
 const assert = require("node:assert");
 const { spawn } = require("child_process");
 
-const PORT = 3005; // Use a dedicated test port
+const PORT = 3005;
 const BASE_URL = `http://localhost:${PORT}`;
 
-// Helper to wait
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// Helper to poll /health until server is up
 async function waitForServer(retries = 15) {
   for (let i = 0; i < retries; i++) {
     try {
       const res = await fetch(`${BASE_URL}/health`);
       if (res.ok) return;
     } catch (e) {
-      // Server not ready yet
     }
     await sleep(150);
   }
   throw new Error("Test server failed to start.");
 }
 
-// Helper to start the server with specific environment variables
 function startServer(envOverrides = {}) {
   const server = spawn("node", ["index.js"], {
     env: {
@@ -39,19 +28,12 @@ function startServer(envOverrides = {}) {
     },
   });
 
-  server.stdout.on("data", (data) => {
-    // Uncomment for debugging server logs in tests
-    // console.log(`[Server Stdout]: ${data}`);
-  });
-
   server.stderr.on("data", (data) => {
     console.error(`[Server Stderr]: ${data}`);
   });
 
   return server;
 }
-
-// ─── Test Suite ─────────────────────────────────────────────────────────────
 
 test("Delivery Aggregator Suite", async (t) => {
   let serverProcess;
@@ -64,11 +46,9 @@ test("Delivery Aggregator Suite", async (t) => {
   });
 
   await t.test("Scenario A: Default Outage Simulation (PrimeDeliver Down, SwiftLogistics Up)", async () => {
-    // Start server with SIMULATE_PRIME_OUTAGE=true
     serverProcess = startServer({ SIMULATE_PRIME_OUTAGE: "true" });
     await waitForServer();
 
-    // 1. Test SwiftLogistics (Success)
     const swiftRes = await fetch(`${BASE_URL}/api/deliveries/book`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -87,7 +67,6 @@ test("Delivery Aggregator Suite", async (t) => {
       partner_used: "SwiftLogistics",
     });
 
-    // 2. Test PrimeDeliver (Fails with outage)
     const primeRes = await fetch(`${BASE_URL}/api/deliveries/book`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -105,7 +84,6 @@ test("Delivery Aggregator Suite", async (t) => {
       reason: "Partner API is currently unreachable.",
     });
 
-    // 3. Test Invalid Partner Name
     const invalidPartnerRes = await fetch(`${BASE_URL}/api/deliveries/book`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -120,7 +98,6 @@ test("Delivery Aggregator Suite", async (t) => {
     assert.strictEqual(invalidPartnerData.status, "FAILED");
     assert.match(invalidPartnerData.reason, /Unknown partner/);
 
-    // 4. Test Missing Fields
     const missingFieldsRes = await fetch(`${BASE_URL}/api/deliveries/book`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -135,7 +112,6 @@ test("Delivery Aggregator Suite", async (t) => {
       reason: "Missing required fields: partner_name, package_weight_kg, destination_city.",
     });
 
-    // 5. Test Invalid Weight
     const invalidWeightRes = await fetch(`${BASE_URL}/api/deliveries/book`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -154,7 +130,6 @@ test("Delivery Aggregator Suite", async (t) => {
   });
 
   await t.test("Scenario B: PrimeDeliver Online (Success path)", async () => {
-    // Start server with SIMULATE_PRIME_OUTAGE=false
     serverProcess = startServer({ SIMULATE_PRIME_OUTAGE: "false" });
     await waitForServer();
 
